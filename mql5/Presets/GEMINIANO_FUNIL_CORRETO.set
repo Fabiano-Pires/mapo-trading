@@ -1,0 +1,45 @@
+; GEMINIANO_PRIDE_FUNIL - configuracao correta (MetaTrader Assistant)
+; Uma estrategia so: MOTOR_MODO_UNICO + ALVO_FUNIL.
+; Gestao em dolares desligada: quem manda no trade e o SL/TP em pontos do funil.
+; InpAuto=false: nao opera ate passar no Strategy Tester.
+InpMagic=20261444
+InpModoSelecaoMotor=2
+InpMotorEscolhido=0
+InpAuto=false
+InpMaxPos=1
+InpRajadaAuto=1
+InpMetaDisparoUSD=0.0
+InpTravaLucroUSD=0.0
+InpPerdaMaxUSD=0.0
+InpStopInteligente=false
+InpAlvoInteligente=false
+InpMotorFunilDefault=true
+InpFunilRiscoPct=0.50
+InpFunilPerdaMaxDia=3.00
+InpFunilMacroA=16388
+InpFunilMacroB=16408
+InpFunilMacroMA=50
+InpFunilMacroSlope=10
+InpFunilDirA=15
+InpFunilDirB=5
+InpFunilBolPeriod=20
+InpFunilBolDev=2.0
+InpFunilMaRapida=9
+InpFunilMaLenta=21
+InpFunilMacdFast=12
+InpFunilMacdSlow=26
+InpFunilMacdSignal=9
+InpFunilAtrPeriod=14
+InpFunilFolgaSpread=3.5
+InpFunilExigirMicro=true
+InpFunilCorpoMin10s=50.0
+InpFunilMinTicks10s=6
+InpFunilSlAtr=1.00
+InpFunilTpAtr=1.50
+InpFunilSlMinPts=400
+InpFunilTpMinPts=600
+InpFunilMaxSpreadPts=150
+InpFunilMaxMinutos=25
+InpFunilCooldownSeg=120
+InpFunilBreakeven=true
+InpFunilBeAtR=1.0
