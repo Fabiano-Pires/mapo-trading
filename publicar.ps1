@@ -52,8 +52,8 @@ if ($h -notmatch [regex]::Escape('/*__FEED__*/')) { throw 'Marcador /*__FEED__*/
 $out = $h.Replace('/*__FEED__*/', 'window.__FEED__ = ' + $j + ';')
 Set-Content -LiteralPath (Join-Path $DOCS 'index.html') -Value $out -Encoding UTF8 -NoNewline
 
-# feed cru, para quem quiser consumir via fetch em servidor
-Copy-Item -LiteralPath $FEED -Destination (Join-Path $DOCS 'feed\feed.json') -Force
+# feed cru, para quem quiser consumir via fetch em servidor (mesmo conteudo publicado)
+Set-Content -LiteralPath (Join-Path $DOCS 'feed\feed.json') -Value $j -Encoding UTF8 -NoNewline
 
 Write-Output ("BUILD OK -> " + (Join-Path $DOCS 'index.html') + " (" + (Get-Item (Join-Path $DOCS 'index.html')).Length + " bytes)")
 
