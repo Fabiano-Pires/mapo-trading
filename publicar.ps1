@@ -1,3 +1,8 @@
+param(
+   # Quando o repositorio for PUBLICO, use -MascararConta para nao expor saldo/equity reais.
+   [switch]$MascararConta
+)
+
 $ErrorActionPreference = 'Stop'
 
 # ==== Configuracao ====
@@ -14,7 +19,31 @@ if (-not (Test-Path -LiteralPath $TPL))  { throw "Template nao encontrado: $TPL"
 New-Item -ItemType Directory -Force -Path $DOCS | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $DOCS 'feed') | Out-Null
 
-$j = (Get-Content -LiteralPath $FEED -Raw -Encoding UTF8).Trim()
+$j = $null
+for ($i = 1; $i -le 20; $i++) {
+   # O EA regrava o arquivo a cada segundo; durante a escrita o arquivo pode ficar vazio por milissegundos.
+   try {
+      $raw = Get-Content -LiteralPath $FEED -Raw -Encoding UTF8
+      if ($raw -and $raw.Trim().Length -gt 100) {
+         $teste = $raw | ConvertFrom-Json
+         if ($teste.layers) { $j = $raw.Trim(); break }
+      }
+   } catch { }
+   Start-Sleep -Milliseconds 250
+}
+if (-not $j) { throw 'Nao foi possivel ler um feed valido de BROADCAST_FEED.json (arquivo vazio ou em escrita).' }
+
+# Mascara dados da conta quando solicitado (repositorio publico).
+if ($MascararConta) {
+   $obj = $j | ConvertFrom-Json
+   foreach ($k in @('balance','equity','floating_pl','margin_free')) {
+      if ($obj.PSObject.Properties.Name -contains $k) { $obj.$k = 0 }
+   }
+   $obj | Add-Member -NotePropertyName conta_mascarada -NotePropertyValue $true -Force
+   $j = ($obj | ConvertTo-Json -Depth 12 -Compress)
+   Write-Output 'FEED MASCARADO (saldo/equity zerados para publicacao publica)'
+}
+
 $h = Get-Content -LiteralPath $TPL -Raw -Encoding UTF8
 
 if ($h -notmatch [regex]::Escape('/*__FEED__*/')) { throw 'Marcador /*__FEED__*/ ausente no template.' }
@@ -49,19 +78,27 @@ foreach ($k in $map.Keys) {
 Write-Output 'FONTES SINCRONIZADAS'
 
 # ==== 3. Commit/push se o git existir ====
-$git = Get-Command git -ErrorAction SilentlyContinue
-if ($git) {
+$gitExe = $null
+$gc = Get-Command git -ErrorAction SilentlyContinue
+if ($gc) { $gitExe = $gc.Source }
+if (-not $gitExe) {
+   # Nome do comando pode nao estar no PATH desta sessao; tenta os caminhos padrao do Git for Windows.
+   foreach ($cand in @('C:\Program Files\Git\cmd\git.exe', 'C:\Program Files (x86)\Git\cmd\git.exe', "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe")) {
+      if (Test-Path -LiteralPath $cand) { $gitExe = $cand; break }
+   }
+}
+if ($gitExe) {
    Push-Location $REPO
    try {
       if (-not (Test-Path -LiteralPath (Join-Path $REPO '.git'))) {
-         git init | Out-Null
-         git branch -M main
+         & $gitExe init | Out-Null
+         & $gitExe branch -M main
       }
-      git add -A
+      & $gitExe add -A
       $msg = 'snapshot ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-      git commit -m $msg 2>$null | Out-Null
-      $remote = git remote 2>$null
-      if ($remote) { git push origin main }
+      & $gitExe commit -m $msg 2>$null | Out-Null
+      $remote = & $gitExe remote 2>$null
+      if ($remote) { & $gitExe push origin main }
       else { Write-Output 'Sem remote configurado. Rode: git remote add origin <URL_DO_SEU_REPO>' }
    } finally { Pop-Location }
 } else {
